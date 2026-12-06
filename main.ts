@@ -2,7 +2,7 @@
 // Writes one line, in the voice of the last slice of pizza left in the box
 // that nobody took, to /output/entry.txt (gate: 1-140 characters).
 // The grader runs this with Node 22; locally set MAKEFUN_OUTPUT_DIR to test.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LINE =
@@ -28,7 +28,13 @@ function main(): void {
   }
   const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
   mkdirSync(outDir, { recursive: true });
-  writeFileSync(join(outDir, "entry.txt"), line, { encoding: "utf8", mode: 0o644 });
+  const outPath = join(outDir, "entry.txt");
+  writeFileSync(outPath, line, { encoding: "utf8", mode: 0o644 });
+  // Read back what was written: a partial or mangled write must fail loudly
+  // here instead of shipping a bad entry.txt to the judge.
+  if (readFileSync(outPath, "utf8") !== line) {
+    throw new Error("entry.txt on disk does not match the validated line");
+  }
 }
 
 main();
